@@ -1,0 +1,13 @@
+.git
+.next
+.env
+.env.*
+!.env.example
+node_modules
+.local-runtime
+src/generated
+storage
+backups
+test-results
+playwright-report
+docs/qa

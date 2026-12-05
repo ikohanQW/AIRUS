@@ -1,0 +1,10 @@
+nodeLinker: hoisted
+overrides:
+  effect: 3.22.6
+  postcss: 8.5.34
+allowBuilds:
+  '@prisma/engines': true
+  esbuild: true
+  prisma: true
+  sharp: true
+  unrs-resolver: true

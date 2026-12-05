@@ -1,0 +1,484 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Publication {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum Direction {
+  EVENTS
+  TENTS
+  RESEARCH
+  GRAIN
+}
+
+enum LeadCategory {
+  GENERAL
+  EVENTS
+  TENTS
+  RESEARCH
+  GRAIN_BUY
+  GRAIN_SELL
+  PARTNERSHIP
+}
+
+enum LeadStatus {
+  NEW
+  PROCESSING
+  WAITING
+  NEGOTIATION
+  COMPLETED
+  REJECTED
+  ARCHIVED
+}
+
+enum OfferType {
+  BUY
+  SELL
+}
+
+enum DeliveryChannel {
+  EMAIL
+  TELEGRAM
+}
+
+model Role {
+  key         String @id
+  label       String
+  users       User[]
+  permissions Permission[]
+}
+
+model Permission {
+  key   String @id
+  roles Role[]
+}
+
+model User {
+  id           String @id @default(uuid())
+  email        String @unique
+  name         String
+  passwordHash String
+  active       Boolean @default(true)
+  roleKey      String
+  role         Role @relation(fields: [roleKey], references: [key])
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  sessions     Session[]
+  resetTokens  ResetToken[]
+  leads        Lead[]
+  comments     LeadComment[]
+  history      LeadStatusHistory[]
+  audit        AuditLog[]
+}
+
+model Session {
+  tokenHash String @id
+  userId    String
+  user      User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model ResetToken {
+  tokenHash String @id
+  userId    String
+  user      User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model RateLimit {
+  key       String @id
+  count     Int
+  expiresAt DateTime
+
+  @@index([expiresAt])
+}
+
+model Page {
+  id          String @id @default(uuid())
+  path        String @unique
+  title       String
+  description String @default("")
+  system      Boolean @default(false)
+  status      Publication @default(DRAFT)
+  blocks      PageBlock[]
+  seo         SeoMetadata?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([status, path])
+}
+
+model PageBlock {
+  id      String @id @default(uuid())
+  pageId  String
+  page    Page @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  type    String
+  data    Json
+  order   Int
+  enabled Boolean @default(true)
+
+  @@unique([pageId, order])
+}
+
+model Service {
+  key         Direction @id
+  slug        String @unique
+  title       String
+  heading     String
+  description String
+  image       String
+  order       Int
+  status      Publication @default(PUBLISHED)
+  updatedAt   DateTime @updatedAt
+}
+
+model TentCategory {
+  id    String @id @default(uuid())
+  slug  String @unique
+  title String
+  tents Tent[]
+}
+
+model Tent {
+  id             String @id @default(uuid())
+  slug           String @unique
+  title          String
+  description    String @default("")
+  categoryId     String?
+  category       TentCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  coverId        String?
+  cover          Media? @relation("TentCover", fields: [coverId], references: [id])
+  images         TentImage[]
+  specifications TentSpecification[]
+  length         Float?
+  width          Float?
+  height         Float?
+  area           Float?
+  capacity       Int?
+  price          Decimal? @db.Decimal(14, 2)
+  priceUnit      String @default("")
+  material       String @default("")
+  color          String @default("")
+  structure      String @default("")
+  equipment      String @default("")
+  delivery       String @default("")
+  installation   String @default("")
+  available      Boolean @default(true)
+  order          Int @default(0)
+  status         Publication @default(DRAFT)
+  seo            SeoMetadata?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([status, order])
+  @@index([categoryId, status])
+}
+
+model TentImage {
+  tentId  String
+  mediaId String
+  order   Int
+  tent    Tent @relation(fields: [tentId], references: [id], onDelete: Cascade)
+  media   Media @relation(fields: [mediaId], references: [id])
+
+  @@id([tentId, mediaId])
+  @@index([mediaId])
+}
+
+model TentSpecification {
+  id     String @id @default(uuid())
+  tentId String
+  tent   Tent @relation(fields: [tentId], references: [id], onDelete: Cascade)
+  name   String
+  value  String
+  order  Int
+
+  @@index([tentId, order])
+}
+
+model GrainCategory {
+  id       String @id @default(uuid())
+  slug     String @unique
+  title    String
+  products GrainProduct[]
+}
+
+model GrainProduct {
+  id          String @id @default(uuid())
+  title       String
+  slug        String @unique
+  categoryId  String?
+  category    GrainCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  coverId     String?
+  cover       Media? @relation("GrainCover", fields: [coverId], references: [id])
+  description String @default("")
+  grade       String @default("")
+  quality     String @default("")
+  region      String @default("")
+  amount      Decimal? @db.Decimal(14, 2)
+  unit        String @default("")
+  offer       OfferType
+  active      Boolean @default(true)
+  order       Int @default(0)
+  status      Publication @default(DRAFT)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([status, active, order])
+  @@index([categoryId])
+}
+
+model Project {
+  id          String @id @default(uuid())
+  title       String
+  slug        String @unique
+  direction   Direction
+  summary     String @default("")
+  description String @default("")
+  tasks       String @default("")
+  work        String @default("")
+  results     String @default("")
+  location    String @default("")
+  customer    String @default("")
+  date        DateTime?
+  coverId     String?
+  cover       Media? @relation("ProjectCover", fields: [coverId], references: [id])
+  images      ProjectImage[]
+  status      Publication @default(DRAFT)
+  seo         SeoMetadata?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([status, direction, date])
+  @@index([status, date])
+}
+
+model ProjectImage {
+  projectId String
+  mediaId   String
+  order     Int
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  media     Media @relation(fields: [mediaId], references: [id])
+
+  @@id([projectId, mediaId])
+  @@index([mediaId])
+}
+
+model NewsCategory {
+  id    String @id @default(uuid())
+  slug  String @unique
+  title String
+  items News[]
+}
+
+model News {
+  id          String @id @default(uuid())
+  title       String
+  slug        String @unique
+  summary     String @default("")
+  description String @default("")
+  categoryId  String?
+  category    NewsCategory? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  publishedAt DateTime?
+  coverId     String?
+  cover       Media? @relation("NewsCover", fields: [coverId], references: [id])
+  images      NewsImage[]
+  status      Publication @default(DRAFT)
+  seo         SeoMetadata?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([status, publishedAt])
+  @@index([categoryId])
+}
+
+model NewsImage {
+  newsId  String
+  mediaId String
+  order   Int
+  news    News @relation(fields: [newsId], references: [id], onDelete: Cascade)
+  media   Media @relation(fields: [mediaId], references: [id])
+
+  @@id([newsId, mediaId])
+  @@index([mediaId])
+}
+
+model Partner {
+  id          String @id @default(uuid())
+  title       String
+  description String @default("")
+  url         String @default("")
+  logoId      String?
+  logo        Media? @relation(fields: [logoId], references: [id])
+  order       Int @default(0)
+  status      Publication @default(DRAFT)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([status, order])
+}
+
+model Document {
+  id          String @id @default(uuid())
+  title       String
+  description String @default("")
+  category    String @default("")
+  fileId      String
+  file        Media @relation(fields: [fileId], references: [id])
+  order       Int @default(0)
+  status      Publication @default(DRAFT)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([status, order])
+}
+
+model Media {
+  id           String @id @default(uuid())
+  storageKey   String @unique
+  title        String
+  alt          String @default("")
+  mime         String
+  size         Int
+  width        Int?
+  height       Int?
+  public       Boolean @default(false)
+  tentCovers   Tent[] @relation("TentCover")
+  projectCovers Project[] @relation("ProjectCover")
+  newsCovers   News[] @relation("NewsCover")
+  grainCovers  GrainProduct[] @relation("GrainCover")
+  tentImages   TentImage[]
+  projectImages ProjectImage[]
+  newsImages   NewsImage[]
+  partners     Partner[]
+  documents    Document[]
+  createdAt    DateTime @default(now())
+
+  @@index([createdAt])
+}
+
+model Lead {
+  id             String @id @default(uuid())
+  number         Int @unique @default(autoincrement())
+  source         String
+  category       LeadCategory
+  status         LeadStatus @default(NEW)
+  name           String
+  organization   String @default("")
+  phone          String @default("")
+  email          String @default("")
+  message        String @default("")
+  details        Json
+  utm            Json
+  consentVersion String
+  consentAt      DateTime
+  assignedId     String?
+  assigned       User? @relation(fields: [assignedId], references: [id], onDelete: SetNull)
+  comments       LeadComment[]
+  history        LeadStatusHistory[]
+  notification   Notification?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@index([status, createdAt])
+  @@index([category, createdAt])
+  @@index([assignedId, createdAt])
+  @@index([createdAt])
+}
+
+model LeadComment {
+  id        String @id @default(uuid())
+  leadId    String
+  lead      Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  authorId  String
+  author    User @relation(fields: [authorId], references: [id])
+  content   String
+  createdAt DateTime @default(now())
+
+  @@index([leadId, createdAt])
+}
+
+model LeadStatusHistory {
+  id        String @id @default(uuid())
+  leadId    String
+  lead      Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  authorId  String?
+  author    User? @relation(fields: [authorId], references: [id])
+  previous  LeadStatus?
+  next      LeadStatus
+  createdAt DateTime @default(now())
+
+  @@index([leadId, createdAt])
+}
+
+model Notification {
+  id         String @id @default(uuid())
+  leadId     String @unique
+  lead       Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+  deliveries NotificationDelivery[]
+}
+
+model NotificationDelivery {
+  id             String @id @default(uuid())
+  notificationId String
+  notification   Notification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+  channel        DeliveryChannel
+  attempts       Int @default(0)
+  nextAttempt    DateTime @default(now())
+  deliveredAt    DateTime?
+  lastError      String?
+
+  @@unique([notificationId, channel])
+  @@index([deliveredAt, nextAttempt])
+}
+
+model AuditLog {
+  id         String @id @default(uuid())
+  userId     String?
+  user       User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action     String
+  entity     String
+  entityId   String
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([entity, entityId])
+}
+
+model SiteSettings {
+  id        Int @id @default(1)
+  data      Json
+  updatedAt DateTime @updatedAt
+}
+
+model SeoMetadata {
+  id          String @id @default(uuid())
+  title       String @default("")
+  description String @default("")
+  image       String @default("")
+  pageId      String? @unique
+  page        Page? @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  tentId      String? @unique
+  tent        Tent? @relation(fields: [tentId], references: [id], onDelete: Cascade)
+  projectId   String? @unique
+  project     Project? @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  newsId      String? @unique
+  news        News? @relation(fields: [newsId], references: [id], onDelete: Cascade)
+}

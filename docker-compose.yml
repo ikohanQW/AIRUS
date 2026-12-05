@@ -1,0 +1,93 @@
+name: airus
+
+x-runtime: &runtime
+  env_file: .env
+  environment:
+    DATABASE_URL: postgresql://${POSTGRES_USER:-airus}:${POSTGRES_PASSWORD:?Set a random hex POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-airus}
+    SITE_URL: https://${AIRUS_DOMAIN:?Set AIRUS_DOMAIN}
+    COOKIE_SECURE: "1"
+    TRUST_PROXY: "1"
+    MEDIA_DIR: /app/storage/uploads
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-airus}
+      POSTGRES_USER: ${POSTGRES_USER:-airus}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a random hex POSTGRES_PASSWORD}
+    restart: unless-stopped
+    volumes:
+      - database:/var/lib/postgresql/data
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+  migrate:
+    <<: *runtime
+    image: airus-ops:local
+    build:
+      context: .
+      target: operations
+    command: ["sh", "-ec", "pnpm db:migrate && pnpm db:seed"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks: [backend]
+  app:
+    <<: *runtime
+    build:
+      context: .
+      target: web
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    networks: [backend, web]
+    volumes:
+      - uploads:/app/storage/uploads
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 7s
+      retries: 8
+  worker:
+    <<: *runtime
+    image: airus-ops:local
+    build:
+      context: .
+      target: operations
+    restart: unless-stopped
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    networks: [backend, web]
+  edge:
+    image: caddy:2-alpine
+    environment:
+      AIRUS_DOMAIN: ${AIRUS_DOMAIN:?Set AIRUS_DOMAIN}
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    networks: [web]
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - edge_data:/data
+      - edge_config:/config
+
+volumes:
+  database:
+  uploads:
+  edge_data:
+  edge_config:
+
+networks:
+  backend:
+    internal: true
+  web:
