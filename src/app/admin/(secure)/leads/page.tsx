@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AdminFeedback, AdminHead } from "@/components/admin-ui";
 import { categoryNames, statusNames } from "@/lib/site";
+import { variantsCategories } from "@/config/lead-fields";
 import { requireUser, has } from "@/server/auth";
 import { crmFilter } from "@/server/crm";
 import { database } from "@/server/db";
@@ -23,7 +24,7 @@ export default async function Leads({ searchParams }: { searchParams: Promise<Re
     <section className="admin-panel">
       <form className="filters" action="/admin/leads">
         <label>Поиск<input name="q" defaultValue={get("q")} placeholder="Номер, имя, организация, контакты" /></label>
-        <label>Категория<select name="category" defaultValue={get("category")}><option value="">Все категории</option>{Object.entries(categoryNames).map(([key,title])=><option key={key} value={key}>{title}</option>)}</select></label>
+        <label>Категория<select name="category" defaultValue={get("category")}><option value="">Все категории</option>{variantsCategories.general.map(key=><option key={key} value={key}>{categoryNames[key]}</option>)}</select></label>
         <label>Статус<select name="status" defaultValue={get("status")}><option value="">Все статусы</option>{Object.entries(statusNames).map(([key,title])=><option key={key} value={key}>{title}</option>)}</select></label>
         <label>Дата с<input type="date" name="from" defaultValue={get("from")} /></label><label>Дата по<input type="date" name="to" defaultValue={get("to")} /></label>
         <div className="button-row filter-buttons"><button className="button">Найти</button><Link className="button secondary" href="/admin/leads">Сбросить</Link>

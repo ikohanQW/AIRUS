@@ -110,7 +110,6 @@ export async function deleteContent(group:string,id:string,form:FormData) {
       const row = await delegate.findUnique({where:rowWhere(kind,id)});
       if (!row || row.system || kind === "services" || row.status === "PUBLISHED") throw new InvalidContent("Опубликованные и системные записи защищены от удаления.");
       const linked = kind === "tentCategories" ? await tx.tent.count({where:{categoryId:id}})
-        : kind === "grainCategories" ? await tx.grainProduct.count({where:{categoryId:id}})
         : kind === "newsCategories" ? await tx.news.count({where:{categoryId:id}}) : 0;
       if (linked) throw new InvalidContent("В категории есть позиции. Сначала перенесите их.");
       await delegate.delete({where:rowWhere(kind,id)});

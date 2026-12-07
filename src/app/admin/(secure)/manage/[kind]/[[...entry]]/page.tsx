@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { AdminFeedback, AdminHead } from "@/components/admin-ui";
 import { BlockEditor } from "@/components/block-editor";
 import { entityGroup, entityGroups, extraLink, type AdminField } from "@/config/admin";
-import { blockSchema, dateInput, publicationNames, publications } from "@/lib/site";
+import { blockSchema, dateInput, publicationNames, publications, publicDirectionKeys } from "@/lib/site";
 import { contentModel, fieldOptions, isEntityId, listWhere, readEntity, type EntityRow } from "@/server/admin-content";
 import { copyTent, deleteContent, saveContent } from "@/server/admin-content-actions";
 import { requireUser } from "@/server/auth";
@@ -90,7 +90,7 @@ export default async function Manage({params,searchParams}:Props) {
   const [row,resolved,media,projects,news] = await Promise.all([
     isNew ? null : readEntity(kind,id),fieldOptions(fields),
     kind==="pages" ? db.media.findMany({where:{mime:{startsWith:"image/"}},select:{id:true,title:true,public:true},orderBy:{title:"asc"}}) : [],
-    kind==="pages" ? db.project.findMany({select:{id:true,title:true},orderBy:{title:"asc"}}) : [],
+    kind==="pages" ? db.project.findMany({where:{direction:{in:[...publicDirectionKeys]}},select:{id:true,title:true},orderBy:{title:"asc"}}) : [],
     kind==="pages" ? db.news.findMany({select:{id:true,title:true},orderBy:{title:"asc"}}) : [],
   ]);
   if (!isNew && !row) notFound();

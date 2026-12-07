@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireUser, has } from "@/server/auth";
 import { database } from "@/server/db";
 import { AdminHead } from "@/components/admin-ui";
-import { categoryNames, statusNames } from "@/lib/site";
+import { categoryNames, publicDirectionKeys, statusNames } from "@/lib/site";
 import { liveNews } from "@/server/public-data";
 
 export default async function Dashboard() {
@@ -21,8 +21,8 @@ export default async function Dashboard() {
       GROUP BY days.day ORDER BY days.day
     ` : [],
     canReadContent ? Promise.all([
-      db.project.count({where:{status:"PUBLISHED"}}), db.news.count({where:liveNews()}),
-      db.tent.count({where:{status:"PUBLISHED"}}),db.grainProduct.count({where:{status:"PUBLISHED",active:true}}),
+      db.project.count({where:{status:"PUBLISHED",direction:{in:[...publicDirectionKeys]}}}), db.news.count({where:liveNews()}),
+      db.tent.count({where:{status:"PUBLISHED"}}),
     ]) : [],
   ]);
   const count = (status:string) => statuses.find((item) => item.status === status)?._count._all ?? 0;
@@ -31,7 +31,7 @@ export default async function Dashboard() {
       ["Всего заявок",statuses.reduce((sum, item) => sum + item._count._all,0)], ["Новые заявки",count("NEW")],
       ["В обработке",count("PROCESSING")], ["Завершённые",count("COMPLETED")],
     ] : []),
-    ...(canReadContent ? [["Опубликованные проекты",content[0]],["Опубликованные новости",content[1]],["Конструкции",content[2]],["Зерновые позиции",content[3]]] : []),
+    ...(canReadContent ? [["Опубликованные проекты",content[0]],["Опубликованные новости",content[1]],["Конструкции",content[2]]] : []),
   ];
   return <><AdminHead title="Обзор" description="Публикации и обращения, доступные вашей роли." />
     <div className="metrics">{cards.map(([name,value]) => <section key={name}><span>{name}</span><p>{value}</p></section>)}</div>

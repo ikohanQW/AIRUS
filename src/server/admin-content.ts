@@ -1,6 +1,7 @@
 import { database } from "./db";
 import { entityGroups, type EntityGroup, type AdminField } from "@/config/admin";
 import { insensitive } from "./public-data";
+import { directionSlugs, publicDirectionKeys } from "@/lib/site";
 import type { Prisma } from "@/generated/prisma/client";
 import type { Publication } from "@/generated/prisma/enums";
 
@@ -24,17 +25,24 @@ type ContentDelegate = {
 export const contentModel = (client: Prisma.TransactionClient, kind:EntityGroup) =>
   client[entityGroups[kind].model] as unknown as ContentDelegate;
 
+function scope(kind:EntityGroup) {
+  if (kind === "services") return {key:{in:[...publicDirectionKeys]}};
+  if (kind === "projects") return {direction:{in:[...publicDirectionKeys]}};
+  if (kind === "pages") return {path:{notIn:["/services/"+directionSlugs.RESEARCH,"/services/"+directionSlugs.GRAIN]}};
+  return {};
+}
+
 export function rowWhere(kind:EntityGroup,id:string) {
-  return kind === "services" ? {key:id} : {id};
+  return kind === "services" ? {key:id} : {id,...scope(kind)};
 }
 
 export function isEntityId(kind:EntityGroup,id:string) {
-  return kind === "services" ? /^(EVENTS|TENTS|RESEARCH|GRAIN)$/.test(id) : /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id);
+  return kind === "services" ? publicDirectionKeys.some(key=>key===id) : /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id);
 }
 
 export function listWhere(kind:EntityGroup,q:string,status?:Publication) {
   const canStatus = (entityGroups[kind].rules as readonly [AdminField, unknown][]).some(([field]) => field.key === "status");
-  return { title:insensitive(q), ...(status && canStatus ? {status} : {}) };
+  return { ...scope(kind), title:insensitive(q), ...(status && canStatus ? {status} : {}) };
 }
 
 export function readEntity(kind:EntityGroup,id:string) {
@@ -49,14 +57,13 @@ export function readEntity(kind:EntityGroup,id:string) {
 export async function fieldOptions(fields: AdminField[]) {
   const db = database();
   const refs = new Set(fields.map((field)=>field.reference));
-  const [images,pdf,tentCategories,grainCategories,newsCategories] = await Promise.all([
+  const [images,pdf,tentCategories,newsCategories] = await Promise.all([
     refs.has("images") ? db.media.findMany({where:{mime:{startsWith:"image/"}},select:{id:true,title:true,public:true},orderBy:{title:"asc"}}) : [],
     refs.has("pdf") ? db.media.findMany({where:{mime:"application/pdf"},select:{id:true,title:true,public:true},orderBy:{title:"asc"}}) : [],
     refs.has("tentCategories") ? db.tentCategory.findMany({orderBy:{title:"asc"}}) : [],
-    refs.has("grainCategories") ? db.grainCategory.findMany({orderBy:{title:"asc"}}) : [],
     refs.has("newsCategories") ? db.newsCategory.findMany({orderBy:{title:"asc"}}) : [],
   ]);
-  const results = {images,pdf,tentCategories,grainCategories,newsCategories};
+  const results = {images,pdf,tentCategories,newsCategories};
   return fields.map((field) => !field.reference ? field : { ...field, options:results[field.reference].map((row)=>({value:row.id,label:row.title + ("public" in row && !row.public ? " (закрытый файл)" : "")})) });
 }
 

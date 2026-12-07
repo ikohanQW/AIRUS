@@ -19,7 +19,7 @@ const defaults: Record<Block["type"],Block> = {
   form:{type:"form",variant:"general"},
 };
 const stock = [
-  ["hero","Главная фотография"],["events","Мероприятия"],["tents","Шатры"],["research","Исследования"],["grain","Зерно"],
+  ["hero","Главная фотография"],["events","Мероприятия"],["tents","Шатры"],
 ].map(([value,label])=>({value:"/images/" + value + ".webp",label}));
 const lines = (text:string) => text.split(/\r?\n/);
 type EditorRow = EditableBlock & { id:string };
@@ -91,7 +91,7 @@ function BlockFields({ block,set,media,projects,news }: {block:Block;set:(block:
     case "form":
       detail = <label>Тип формы<select value={block.variant} onChange={(event)=>set({...block,variant:event.target.value as typeof block.variant})}>
         <option value="general">Общая</option><option value="events">Мероприятия</option><option value="tents">Аренда</option>
-        <option value="research">Исследования</option><option value="grain">Зерно</option><option value="partners">Сотрудничество</option>
+        <option value="partners">Сотрудничество</option>
       </select></label>; break;
     case "projects":
     case "news":

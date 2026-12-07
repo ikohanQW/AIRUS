@@ -117,11 +117,10 @@ test("public routes, SEO, correct 404, desktop and mobile navigation",async({pag
   await expect(mobile).not.toBeVisible();
 });
 
-test("all lead categories reach PostgreSQL and invalid or missing consent is rejected",async({page,request})=>{
+test("active lead categories reach PostgreSQL and invalid or missing consent is rejected",async({page,request})=>{
   const tent = await db.tent.create({data:{title:runPrefix+" Палатка",slug:runPrefix+"-request",status:"PUBLISHED"}});
   const options:[string,LeadCategory][] = [
-    ["/?utm_source=qa","GENERAL"],["/services/events","EVENTS"],["/services/tents","TENTS"],["/services/research","RESEARCH"],
-    ["/services/grain","GRAIN_BUY"],["/services/grain","GRAIN_SELL"],["/partners","PARTNERSHIP"],
+    ["/?utm_source=qa","GENERAL"],["/services/events","EVENTS"],["/services/tents","TENTS"],["/partners","PARTNERSHIP"],
   ];
   for (const [path,category] of options) {
     await page.goto(path,navigation);
@@ -133,7 +132,6 @@ test("all lead categories reach PostgreSQL and invalid or missing consent is rej
       await expect(form.getByRole("alert")).toContainText("Укажите телефон или электронную почту");
     }
     await form.getByLabel("Электронная почта",{exact:true}).fill("site-qa@example.test");
-    if (category==="GRAIN_BUY" || category==="GRAIN_SELL") await form.getByLabel("Тип обращения").selectOption(category);
     if (category==="TENTS") {
       await form.getByRole("radio",{name:tent.title,exact:true}).check();
     }
