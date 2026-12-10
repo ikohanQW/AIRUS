@@ -11,7 +11,7 @@ export function Brand({ settings, light = false }: { settings: SiteSettings; lig
   const src = (light ? settings.logoLight || settings.logo : settings.logo) || (light ? "/images/mark-light.svg" : "/images/mark.svg");
   return <Link href="/" className="brand">
     <Image unoptimized src={src} width={44} height={44} alt="" className="brand-mark" />
-    <span>{settings.wordmark}{" "}<small>{settings.name}</small></span>
+    <span>{settings.wordmark}{settings.wordmark.toLocaleLowerCase("ru") !== settings.name.toLocaleLowerCase("ru") && <small>{settings.name}</small>}</span>
     <span className="sr-only"> — главная</span>
   </Link>;
 }

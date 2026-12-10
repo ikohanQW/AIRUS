@@ -24,7 +24,7 @@ export default async function PrivateLayout({ children }: { children: React.Reac
   const user = await requireUser();
   return <div className="admin-layout">
     <aside className="admin-sidebar">
-      <Link href="/admin" className="admin-brand">AIRUS <span>Управление сайтом</span></Link>
+      <Link href="/admin" className="admin-brand">АИРУС <span>Управление сайтом</span></Link>
       <nav aria-label="Административное меню">
         {links.filter((item) => !item.permission || has(user,item.permission)).map(({label,href,icon:Icon}) => <Link key={href} href={href}><Icon size={17} aria-hidden="true" />{label}</Link>)}
       </nav>

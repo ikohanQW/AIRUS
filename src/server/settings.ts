@@ -4,7 +4,9 @@ import { database } from "./db";
 
 export const siteSettings = cache(async () => {
   const row = await database().siteSettings.findUnique({ where: { id: 1 } });
-  return settingsSchema.parse(row?.data ?? {});
+  const settings = settingsSchema.parse(row?.data ?? {});
+  if (settings.wordmark.toUpperCase() === "AIRUS") settings.wordmark = "АИРУС";
+  return settings;
 });
 
 export async function activeConsentVersion() {

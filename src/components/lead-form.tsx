@@ -78,7 +78,7 @@ export function LeadForm({ id, title, variant, version, source, selection = [], 
               </label>)}
             </fieldset>}
             {!version && <p className="form-notice" role="status">Приём заявок станет доступен после публикации документов об обработке данных.</p>}
-            <fieldset disabled={pending || !version} aria-label="Поля заявки" className="form-fields">
+            <fieldset disabled={pending} aria-label="Поля заявки" className="form-fields">
               <label>Имя <span aria-hidden="true">*</span><input name="name" autoComplete="name" placeholder="Ваше имя" minLength={2} maxLength={120} required /></label>
               {!tentList && <label>Организация<input name="organization" autoComplete="organization" placeholder="Название организации" maxLength={200} /></label>}
               <label>Телефон<input type="tel" name="phone" autoComplete="tel" placeholder="+7 (___) ___-__-__" maxLength={35} /></label>
@@ -103,7 +103,7 @@ export function LeadForm({ id, title, variant, version, source, selection = [], 
               <label className="form-wide">{variant === "general" || variant === "tents" ? "Комментарий" : "Дополнительная информация"}<textarea name="message" rows={3} maxLength={5000} placeholder="Расскажите о вашей задаче" /></label>
               <div className="honey" aria-hidden="true"><label>Оставьте пустым<input name="nickname" autoComplete="off" tabIndex={-1} /></label></div>
               <label className="consent form-wide"><input type="checkbox" name="consent" required /><span>Я принимаю <Link href="/personal-data">условия обработки персональных данных</Link> и знаком с <Link href="/privacy">политикой конфиденциальности</Link>.</span></label>
-              <div className="form-wide"><button className="button" type="submit">{pending ? "Сохраняем заявку…" : submitLabels[variant]}</button></div>
+              <div className="form-wide"><button className="button" type="submit" disabled={!version || pending}>{pending ? "Сохраняем заявку…" : submitLabels[variant]}</button></div>
             </fieldset>
             {error && <p className="form-error" role="alert">{error}</p>}
           </form>}

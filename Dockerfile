@@ -10,6 +10,7 @@ COPY . .
 RUN pnpm generate
 
 FROM dependencies AS operations
+RUN mkdir -p /app/storage/uploads && chown -R node:node /app/storage
 USER node
 CMD ["sh", "scripts/worker.sh"]
 

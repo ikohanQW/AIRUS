@@ -5,6 +5,7 @@ import {
   insensitive, liveNews, mediaSource, pageNumber, parseDirection, projectList, queryValue, safeSlug,
 } from "@/server/public-data";
 import { dateFormatted, directionNames, publicDirectionKeys, tel, type SiteSettings } from "@/lib/site";
+import { tentIllustration } from "@/config/tent-catalog";
 import { Photo } from "./visuals";
 import { LocationMap } from "./location-map";
 
@@ -92,19 +93,27 @@ export async function NewsCatalog({ search }: { search: Search }) {
   </section>;
 }
 
-type TentCard = { slug: string; title: string; area: number | null; capacity: number | null; available: boolean; price: { toString(): string } | null; priceUnit: string; cover: CardMedia };
+type TentCard = {
+  slug: string;
+  title: string;
+  area: number | null;
+  available: boolean;
+  cover: CardMedia;
+  specifications?: { name: string; value: string }[];
+};
 
 export function TentCards({ items }: { items: TentCard[] }) {
-  return <div className="story-grid">{items.map((item) => {
-    const cover = mediaSource(item.cover);
-    return <article className="story-card" key={item.slug}>
-      {cover && <Photo {...cover} />}
-      <div className="story-copy">
-        <p className="story-meta">{[item.area && item.area + " м²", item.capacity && "до " + item.capacity + " человек"].filter(Boolean).join(" · ")}</p>
+  return <div className="tent-list">{items.map((item) => {
+    const cover = mediaSource(item.cover) || tentIllustration(item.slug);
+    return <article className="tent-list-item" key={item.slug}>
+      <div className="tent-thumbnail">{cover && <Photo {...cover} />}</div>
+      <div className="tent-list-copy">
         <h3><Link href={"/services/tents/" + item.slug}>{item.title}</Link></h3>
-        <p>{item.price === null ? "Цена по запросу" : money(Number(item.price)) + (item.priceUnit ? " / " + item.priceUnit : "")}</p>
-        <p>{item.available ? "Доступность уточняется при заказе" : "Временно недоступна"}</p>
+        {item.area !== null && <p>{item.area} м²</p>}
+        {!item.available && <p>Временно недоступен</p>}
       </div>
+      {!!item.specifications?.length && <dl className="tent-list-specs">{item.specifications.map(({ name, value }, index) =>
+        <div key={index}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>}
     </article>;
   })}</div>;
 }

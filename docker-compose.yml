@@ -32,6 +32,8 @@ services:
       context: .
       target: operations
     command: ["sh", "-ec", "pnpm db:migrate && pnpm db:seed"]
+    volumes:
+      - uploads:/app/storage/uploads
     depends_on:
       postgres:
         condition: service_healthy

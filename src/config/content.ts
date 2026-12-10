@@ -11,6 +11,11 @@ const principles: Block = { type: "principles", title: "Принципы раб�
   "Деловое партнёрство", "Комплексный подход", "Внимание к требованиям клиента",
 ] };
 const cooperation = "Обсудим ваш проект или предложение о сотрудничестве";
+const aboutPageDescription = [
+  "АИРУС организует мероприятия в Оренбурге и области: городские праздники, фестивали, выставки и корпоративные встречи. Готовим площадку, устанавливаем шатры и координируем работу команды в день события.",
+  "За плечами нашей команды десятки выездных мероприятий. Начинаем с разговора о том, каким вы видите событие: где оно пройдёт, сколько будет гостей и что должно быть готово к их приезду. Подбираем шатры, продумываем зоны для гостей и при необходимости организуем питание — от кофе-брейка до фуршета.",
+  "Можно поручить нам подготовку мероприятия целиком или взять шатры в аренду с монтажом. В обоих случаях заранее согласуем объём работ и график, чтобы в день события вы могли заниматься гостями.",
+].join("\n\n");
 
 export const initialPages: { path: string; title: string; description: string; blocks?: Block[]; legal?: boolean }[] = [
   { path: "/", title: "АИРУС — организация мероприятий и аренда шатров",
@@ -23,8 +28,8 @@ export const initialPages: { path: string; title: string; description: string; b
       { type: "intro", title: "О компании", text: aboutText, button: { label: "Подробнее о компании", href: "/about" } },
       principles, { type: "projects" }, { type: "partners" }, { type: "news" }, { type: "form", title: cooperation, variant: "general" },
     ] },
-  { path: "/about", title: "О компании", description: aboutText, blocks: [
-    { type: "directions", title: "Основные направления" }, principles, { type: "form", title: cooperation, variant: "partners" },
+  { path: "/about", title: "О компании", description: aboutPageDescription, blocks: [
+    { type: "form", title: cooperation, variant: "partners" },
   ] },
   { path: "/services", title: "Направления деятельности", description: "Организация мероприятий и аренда шатров и палаток.",
     blocks: [{ type: "directions" }, { type: "form", title: cooperation, variant: "general" }] },

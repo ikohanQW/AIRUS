@@ -46,7 +46,7 @@ const mapEmbedLink = z.string().max(1000).refine((value)=>{
 const settingText = z.string().trim().max(1000);
 export const settingsSchema = z.object({
   name: settingText.default("Аирус"),
-  wordmark: settingText.default("AIRUS"),
+  wordmark: settingText.default("АИРУС"),
   slogan: settingText.default("Организация мероприятий и аренда шатров"),
   logo: assetPath.default(""), logoLight: assetPath.default(""), favicon: assetPath.default(""),
   ink: hexColor.default("#10233f"), accent: hexColor.default("#2458a6"),

@@ -8,9 +8,10 @@ import { directions, mediaSource, newsBySlug, pageByPath, projectBySlug, queryVa
 import { blockSchema, dateFormatted, directionNames, publicOrigin, type Block } from "@/lib/site";
 import { Crumbs, Gallery, Photo } from "@/components/visuals";
 import { PageBlock, Paragraphs } from "@/components/page-blocks";
-import { ContactDetails, Documents, Empty, NewsCatalog, ProjectsCatalog, TentCards, money, type Search } from "@/components/catalogs";
+import { ContactDetails, Documents, Empty, NewsCatalog, ProjectsCatalog, TentCards, type Search } from "@/components/catalogs";
 import { LeadForm } from "@/components/lead-form";
 import { initialPages } from "@/config/content";
+import { tentIllustration } from "@/config/tent-catalog";
 
 type Props = { params: Promise<{ path?: string[] }>; searchParams: Promise<Search> };
 const legalPaths = ["/privacy", "/personal-data"];
@@ -65,8 +66,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-function PageIntro({ crumbs, title, description, image, anchor }: {
-  crumbs: { label:string; href:string }[]; title: string; description?: string; image?: string; anchor?: { href: string; label: string };
+function PageIntro({ crumbs, title, description, image, imageClassName, anchor }: {
+  crumbs: { label:string; href:string }[]; title: string; description?: string; image?: string; imageClassName?: string; anchor?: { href: string; label: string };
 }) {
   return <section className={"page-intro " + (image ? "page-intro-with-photo" : "")}>
     <div className="wrap">
@@ -75,10 +76,10 @@ function PageIntro({ crumbs, title, description, image, anchor }: {
         <div>
           <span className="section-rule" aria-hidden="true" />
           <h1>{title}</h1>
-          {description && <p>{description}</p>}
+          {description && <Paragraphs text={description} />}
           {anchor && <Link className="button" href={anchor.href}>{anchor.label}</Link>}
         </div>
-        {image && <Photo src={image} priority sizes="(max-width: 800px) 95vw, 46vw" />}
+        {image && <Photo src={image} className={imageClassName} priority sizes="(max-width: 800px) 95vw, 46vw" />}
       </div>
     </div>
   </section>;
@@ -113,6 +114,11 @@ export default async function PublicPage({ params, searchParams }: Props) {
       return checked.success ? [{ id, block:checked.data }] : [];
     });
     const formAvailable = blocks.some(({ block }) => block.type === "form");
+    const tentCatalog = path === "/services/tents" ? await database().tent.findMany({
+      where: { status: "PUBLISHED" },
+      include: { cover: true, specifications: { orderBy: { order: "asc" } } },
+      orderBy: [{ order: "asc" }, { title: "asc" }],
+    }) : null;
     const crumbs = [home, ...(service ? [{ label:"Направления деятельности", href:"/services" }] : []), { label:service?.title || title, href:path }];
     const details = [
       ...(path === "/" ? [rootGraph, { "@type":"WebSite", name:settings.name, url:absolute("/"), publisher:{"@id":rootGraph["@id"]} }] : []),
@@ -123,10 +129,15 @@ export default async function PublicPage({ params, searchParams }: Props) {
     return <>
       {details.length > 0 && <JsonLd entries={details} />}
       {(path !== "/" || !blocks.some(({block}) => block.type === "hero")) && <PageIntro crumbs={path === "/" ? [home] : crumbs} title={title}
-        description={service?.description || item.description} image={service?.image} anchor={service && formAvailable ? { href:"#contact", label:"Оставить заявку" } : undefined} />}
+        description={service?.description || item.description} image={service?.image}
+        anchor={tentCatalog?.length ? { href:"#catalog", label:"Смотреть каталог" } : service && formAvailable ? { href:"#contact", label:"Оставить заявку" } : undefined} />}
       {path === "/projects" && <ProjectsCatalog search={search} />}
       {path === "/news" && <NewsCatalog search={search} />}
       {path === "/documents" && <Documents />}
+      {!!tentCatalog?.length && <section className="wrap content-section" id="catalog">
+        <div className="section-head"><h2>Каталог тентовых конструкций</h2></div>
+        <TentCards items={tentCatalog} />
+      </section>}
       {(path === "/contacts" || path === "/about") && <ContactDetails settings={settings} />}
       {blocks.map(({ id,block }) => {
         const formId = block.type === "form" && forms++ > 0 ? "form-" + id : "contact";
@@ -147,13 +158,16 @@ export default async function PublicPage({ params, searchParams }: Props) {
       ["Комплектация",item.equipment],["Доставка",item.delivery],["Монтаж",item.installation],
       ...item.specifications.map(({name,value}) => [name,value]),
     ].filter(([,value]) => !!value);
-    const related = await database().tent.findMany({ where:{ status:"PUBLISHED", id:{ not:item.id }, categoryId:item.categoryId || undefined }, include:{cover:true}, take:3, orderBy:{order:"asc"} });
+    const [related, tentOptions] = await Promise.all([
+      database().tent.findMany({ where:{ status:"PUBLISHED", id:{ not:item.id }, categoryId:item.categoryId || undefined }, include:{cover:true}, take:3, orderBy:{order:"asc"} }),
+      database().tent.findMany({ where:{ status:"PUBLISHED" }, select:{ slug:true, title:true }, orderBy:[{order:"asc"},{title:"asc"}] }),
+    ]);
     return <>
       <JsonLd entries={[breadcrumbGraph(crumbs)]} />
-      <PageIntro crumbs={crumbs} title={item.title} description={item.category?.title} image={mediaSource(item.cover)?.src} />
+      <PageIntro crumbs={crumbs} title={item.title} description={item.category?.title} image={(mediaSource(item.cover) || tentIllustration(item.slug))?.src} imageClassName="tent-detail-photo" />
       <section className="wrap content-section">
-        <div className="section-head"><h2>{item.price === null ? "Цена по запросу" : money(Number(item.price)) + (item.priceUnit ? " / " + item.priceUnit : "")}</h2>
-          <div className="button-row"><Link className="button secondary" href="#contact">Запросить стоимость</Link><Link className="button" href="#contact">Оставить заявку</Link></div>
+        <div className="section-head"><h2>О конструкции</h2>
+          <Link className="button" href="#contact">Оставить заявку</Link>
         </div>
         <p>{item.available ? "Доступность уточняется при заказе" : "Конструкция временно недоступна"}</p>
         <Paragraphs text={item.description} />
@@ -163,7 +177,7 @@ export default async function PublicPage({ params, searchParams }: Props) {
         <Gallery items={item.images.flatMap(({media}) => mediaSource(media) || [])} />
       </section>
       {!!related.length && <section className="wrap content-section"><div className="section-head"><h2>Другие конструкции</h2></div><TentCards items={related} /></section>}
-      <LeadForm id="contact" title="Запросить аренду" variant="tents" version={await activeConsentVersion()} source={path} selection={[item]} selected={item.slug} />
+      <LeadForm id="contact" title="Запросить аренду" variant="tents" version={await activeConsentVersion()} source={path} selection={tentOptions} selected={item.slug} />
     </>;
   }
 
